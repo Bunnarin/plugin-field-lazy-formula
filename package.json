@@ -1,0 +1,32 @@
+{
+  "name": "@bunnarin/plugin-field-lazy-formula",
+  "displayName": "Collection field: Lazy Formula",
+  "displayName.zh-CN": "数据表字段：懒公式",
+  "displayName.ru-RU": "Поле коллекции: Ленивая формула",
+  "description": "Compute formula values on read without storing in the database, supporting both Math.js and Excel formula functions.",
+  "description.zh-CN": "在读取时计算公式值，不存储到数据库中，支持 Math.js 和 Excel formula functions 两种引擎",
+  "description.ru-RU": "Вычисление значений формулы при чтении без сохранения в базу данных с поддержкой двух движков: Math.js и Excel formula functions.",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "main": "./dist/server/index.js",
+  "homepage": "",
+  "devDependencies": {
+    "@formily/antd-v5": "1.x",
+    "@formily/core": "2.x",
+    "@formily/react": "2.x",
+    "@formily/reactive": "2.x",
+    "react": "^18.2.0",
+    "react-i18next": "^11.15.1"
+  },
+  "peerDependencies": {
+    "@nocobase/client": "2.x",
+    "@nocobase/database": "2.x",
+    "@nocobase/evaluators": "2.x",
+    "@nocobase/server": "2.x",
+    "@nocobase/test": "2.x",
+    "@nocobase/utils": "2.x"
+  },
+  "keywords": [
+    "Collection fields"
+  ]
+}
