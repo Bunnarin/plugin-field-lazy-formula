@@ -28,5 +28,12 @@
   },
   "keywords": [
     "Collection fields"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bunnarin/plugin-field-lazy-formula"
+  }
 }
