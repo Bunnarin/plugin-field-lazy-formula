@@ -8,7 +8,6 @@
  */
 
 import { CollectionFieldInterface, interfacesProperties } from '@nocobase/client';
-import { Evaluator, evaluators } from '@nocobase/evaluators/client';
 import { lodash, Registry } from '@nocobase/utils/client';
 import { NAMESPACE } from '../locale';
 
@@ -133,34 +132,17 @@ export class LazyFormulaFieldInterface extends CollectionFieldInterface {
       'x-reactions': numberReactions,
     },
     ...datetimeProperties,
-    engine: {
-      type: 'string',
-      title: `{{t("Calculation engine", { ns: "${NAMESPACE}" })}}`,
-      'x-decorator': 'FormItem',
-      'x-component': 'Radio.Group',
-      enum: Array.from((evaluators as Registry<Evaluator>).getEntities()).reduce(
-        (result: any[], [value, options]) => result.concat({ value, ...options }),
-        [],
-      ),
-      required: true,
-      default: 'formula.js',
-    },
     expression: {
       type: 'string',
-      title: `{{t("Expression", { ns: "${NAMESPACE}" })}}`,
+      title: `{{t("SQL Expression", { ns: "${NAMESPACE}" })}}`,
       required: true,
       'x-component': 'Formula.Expression',
       'x-decorator': 'FormItem',
+      'x-decorator-props': {
+        tooltip: `{{t("Please use SQL formula syntax for your database dialect. Example for postgres: EXTRACT(YEAR FROM age(birthday))", { ns: "${NAMESPACE}" })}}`,
+      },
       'x-component-props': {
         useCurrentFields: '{{ useCurrentFields }}',
-      },
-      'x-reactions': {
-        dependencies: ['engine'],
-        fulfill: {
-          schema: {
-            description: '{{renderExpressionDescription($deps[0])}}',
-          },
-        },
       },
     },
   };
