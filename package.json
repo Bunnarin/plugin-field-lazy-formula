@@ -6,7 +6,7 @@
   "description": "Compute formula values on read without storing in the database, supporting both Math.js and Excel formula functions.",
   "description.zh-CN": "在读取时计算公式值，不存储到数据库中，支持 Math.js 和 Excel formula functions 两种引擎",
   "description.ru-RU": "Вычисление значений формулы при чтении без сохранения в базу данных с поддержкой двух движков: Math.js и Excel formula functions.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "Apache-2.0",
   "main": "./dist/server/index.js",
   "homepage": "",

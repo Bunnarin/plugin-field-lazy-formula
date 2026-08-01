@@ -8,6 +8,8 @@
  */
 
 import { BaseFieldOptions, DataTypes, Field } from '@nocobase/database';
+import { evaluators } from '@nocobase/evaluators';
+import { toDbType } from '../utils';
 
 export interface LazyFormulaFieldOptions extends BaseFieldOptions {
   type: 'lazyFormula';
@@ -35,13 +37,14 @@ function toSqlType(dataType: string, dialect: string): string {
 
 export class LazyFormulaField extends Field {
   /**
-   * Return the base Sequelize DataType that matches our configured dataType.
-   * This ensures Sequelize includes the column in SELECT queries.
-   * NOTE: Sequelize will try to create a plain column during sync(); our
-   * afterSync hook drops and replaces it with a proper GENERATED ALWAYS AS column.
+   * For 'sql' mode: return a real DataType so Sequelize SELECTs the generated column.
+   * For 'computed' mode: return VIRTUAL (value is evaluated client-side, never stored).
    */
   get dataType() {
-    const { dataType = 'double' } = this.options;
+    const { mode = 'computed', dataType = 'double' } = this.options;
+    if (mode !== 'sql') {
+      return DataTypes.VIRTUAL;
+    }
     switch (dataType) {
       case 'integer':  return DataTypes.INTEGER;
       case 'bigInt':   return DataTypes.BIGINT;
@@ -125,13 +128,56 @@ export class LazyFormulaField extends Field {
     }
   };
 
+  calculate(scope: Record<string, any>) {
+    const { expression, engine = 'math.js', dataType = 'double' } = this.options;
+    const evaluate = evaluators.get(engine);
+    if (!evaluate) return null;
+    try {
+      const result = evaluate(expression, scope);
+      return toDbType(result, dataType);
+    } catch (e) {
+      console.error(e);
+    }
+    return null;
+  }
+
+  /**
+   * Called by Sequelize after every find/findOne/findAll.
+   * Populates the virtual field value on each instance so the API
+   * response includes it exactly like a real persisted field.
+   */
+  afterFindField = (instances: any) => {
+    if (!instances) return;
+    const records = Array.isArray(instances) ? instances : [instances];
+    const { name } = this.options;
+    for (const instance of records) {
+      if (!instance || typeof instance.toJSON !== 'function') continue;
+      try {
+        const scope = instance.toJSON();
+        const result = this.calculate(scope);
+        // Use { raw: true } to bypass Sequelize's virtual field setter guard
+        instance.set(name, result, { raw: true });
+      } catch (e) {
+        // Silently skip if the instance has no data yet (e.g. during association loading)
+      }
+    }
+  };
+
   bind() {
     super.bind();
-    this.on('afterSync', this.syncGeneratedColumn);
+    if (this.options.mode === 'sql') {
+      this.on('afterSync', this.syncGeneratedColumn);
+    } else {
+      this.collection.model.addHook('afterFind', `lazyFormula_${this.name}`, this.afterFindField as any);
+    }
   }
 
   unbind() {
-    this.off('afterSync', this.syncGeneratedColumn);
+    if (this.options.mode === 'sql') {
+      this.off('afterSync', this.syncGeneratedColumn);
+    } else {
+      this.collection.model.removeHook('afterFind', `lazyFormula_${this.name}`);
+    }
     super.unbind();
   }
 }

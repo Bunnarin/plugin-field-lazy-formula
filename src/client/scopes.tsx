@@ -11,7 +11,6 @@ import { css, i18n } from '@nocobase/client';
 import { Evaluator, evaluators } from '@nocobase/evaluators/client';
 import { Registry } from '@nocobase/utils/client';
 import React from 'react';
-import { NAMESPACE } from './locale';
 
 export function renderExpressionDescription(key: string) {
   const engine = (evaluators as Registry<Evaluator>).get(key);

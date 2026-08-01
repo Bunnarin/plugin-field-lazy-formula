@@ -8,7 +8,7 @@
  */
 
 import React from 'react';
-import { useCollectionManager_deprecated, useCompile, Variable, useApp } from '@nocobase/client';
+import { useCompile, Variable, useApp } from '@nocobase/client';
 import { useForm } from '@formily/react';
 
 export const Expression = (props) => {
@@ -17,15 +17,17 @@ export const Expression = (props) => {
   const plugin = app.pm.get('field-formula') as any;
   const { expressionFields } = plugin;
   const compile = useCompile();
-  const { interfaces } = useCollectionManager_deprecated();
 
   const fields = (useCurrentFields?.() ?? []).filter((field) => expressionFields.includes(field.interface));
 
-  const options = fields.map((field) => ({
-    label: compile(field.uiSchema.title),
-    value: field.name,
-    children: interfaces[field.interface].usePathOptions?.(field),
-  }));
+  const options = fields.map((field) => {
+    const fieldInterface = app.dataSourceManager.collectionFieldInterfaceManager.getFieldInterface(field.interface);
+    return {
+      label: compile(field.uiSchema.title),
+      value: field.name,
+      children: fieldInterface?.usePathOptions?.(field),
+    };
+  });
 
   const form = useForm();
   const engine = form?.values?.engine;

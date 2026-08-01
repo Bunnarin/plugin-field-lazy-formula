@@ -8,7 +8,6 @@
  */
 
 import { EditableItemModel, DisplayItemModel, FilterableItemModel, tExpr } from '@nocobase/flow-engine';
-import { Form } from 'antd';
 import {
   Checkbox,
   DatePicker,

@@ -8,6 +8,7 @@
  */
 
 import { CollectionFieldInterface, interfacesProperties } from '@nocobase/client';
+import { Evaluator, evaluators } from '@nocobase/evaluators/client';
 import { lodash, Registry } from '@nocobase/utils/client';
 import { NAMESPACE } from '../locale';
 
@@ -16,7 +17,7 @@ const numberReactions = [
     dependencies: ['dataType'],
     fulfill: {
       state: {
-        display: '{{["double", "decimal"].includes($deps[0]) ? "visible" : "none"}}',
+        display: '{{"double, decimal".includes($deps[0]) ? "visible" : "none"}}',
       },
     },
   },
@@ -81,7 +82,7 @@ export class LazyFormulaFieldInterface extends CollectionFieldInterface {
   group = 'advanced';
   order = 1;
   title = `{{t("Lazy Formula", { ns: "${NAMESPACE}" })}}`;
-  description = `{{t("Compute formula values on read without storing in the database, supporting both Math.js and Excel formula functions.", { ns: "${NAMESPACE}" })}}`;
+  description = `{{t("Compute formula values using either in-memory evaluation (easy, not filterable) or a SQL generated database column (filterable/sortable).", { ns: "${NAMESPACE}" })}}`;
   sortable = true;
   default = {
     type: 'lazyFormula',
@@ -97,6 +98,25 @@ export class LazyFormulaFieldInterface extends CollectionFieldInterface {
   };
   properties = {
     ...defaultProps,
+    mode: {
+      type: 'string',
+      title: `{{t("Storage mode", { ns: "${NAMESPACE}" })}}`,
+      'x-decorator': 'FormItem',
+      'x-component': 'Radio.Group',
+      'x-disabled': '{{ !createOnly }}',
+      required: true,
+      default: 'computed',
+      enum: [
+        {
+          value: 'computed',
+          label: `{{t("No SQL column (easy formula, not filterable)", { ns: "${NAMESPACE}" })}}`,
+        },
+        {
+          value: 'sql',
+          label: `{{t("SQL virtual column (hard formula, but filterable/sortable)", { ns: "${NAMESPACE}" })}}`,
+        },
+      ],
+    },
     dataType: {
       type: 'string',
       title: '{{t("Result type")}}',
@@ -132,18 +152,50 @@ export class LazyFormulaFieldInterface extends CollectionFieldInterface {
       'x-reactions': numberReactions,
     },
     ...datetimeProperties,
+    engine: {
+      type: 'string',
+      title: `{{t("Calculation engine", { ns: "${NAMESPACE}" })}}`,
+      'x-decorator': 'FormItem',
+      'x-component': 'Radio.Group',
+      enum: Array.from((evaluators as Registry<Evaluator>).getEntities()).reduce(
+        (result: any[], [value, options]) => result.concat({ value, ...options }),
+        [],
+      ),
+      required: true,
+      default: 'formula.js',
+      'x-reactions': [
+        {
+          dependencies: ['mode'],
+          fulfill: {
+            state: {
+              display: '{{$deps[0] === "computed" ? "visible" : "none"}}',
+            },
+          },
+        },
+      ],
+    },
     expression: {
       type: 'string',
-      title: `{{t("SQL Expression", { ns: "${NAMESPACE}" })}}`,
       required: true,
       'x-component': 'Formula.Expression',
       'x-decorator': 'FormItem',
-      'x-decorator-props': {
-        tooltip: `{{t("Please use SQL formula syntax for your database dialect. Example for postgres: EXTRACT(YEAR FROM age(birthday))", { ns: "${NAMESPACE}" })}}`,
-      },
       'x-component-props': {
         useCurrentFields: '{{ useCurrentFields }}',
       },
+      'x-reactions': [
+        {
+          dependencies: ['mode', 'engine'],
+          fulfill: {
+            schema: {
+              title: `{{$deps[0] === "sql" ? t("SQL Expression", { ns: "${NAMESPACE}" }) : t("Expression")}}`,
+              'x-decorator-props': {
+                tooltip: `{{$deps[0] === "sql" ? t("Write a SQL expression for your database dialect. e.g. first_name || ' ' last_name", { ns: "${NAMESPACE}" }) : null}}`,
+              },
+              description: '{{$deps[0] === "computed" ? renderExpressionDescription($deps[1]) : null}}',
+            },
+          },
+        },
+      ],
     },
   };
   filterable = {
@@ -151,3 +203,4 @@ export class LazyFormulaFieldInterface extends CollectionFieldInterface {
   };
   titleUsable = true;
 }
+
