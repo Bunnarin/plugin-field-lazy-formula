@@ -56,11 +56,15 @@ const resolveFormulaDataType = (meta?: any) => {
   return meta?.options?.dataType || meta?.dataType || meta?.type || meta?.uiSchema?.type || 'double';
 };
 
+// IMPORTANT: string operators MUST come first.
+// RemoteSelect.tsx picks `filterable.operators[0]` as the default search operator.
+// If boolean operators were first, searching an association by a lazyFormula title field
+// would send `{ field: { $isTruly: 'search text' } }` instead of `{ field: { $includes: 'search text' } }`.
 const formulaOperatorGroups = [
-  { types: ['boolean'], operators: operators.boolean },
   { types: ['string'], operators: operators.string },
-  { types: ['date'], operators: operators.datetime },
   { types: ['integer', 'double', 'bigInt', 'number'], operators: operators.number },
+  { types: ['date'], operators: operators.datetime },
+  { types: ['boolean'], operators: operators.boolean },
 ];
 
 const formulaFilterOperators = formulaOperatorGroups.flatMap(({ types, operators: operatorList }) =>
